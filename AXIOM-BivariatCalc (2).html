@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#09090B" />
+<meta name="color-scheme" content="dark" />
+<title>AXIOM — Regression Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='%23F4F5F6' font-family='sans-serif'%3E%E2%88%91%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{
+    --canvas:#09090B;
+    --panel:#111114;
+    --elev:#18181B;
+    --line:rgba(255,255,255,.08);
+    --text:#FAFAFA;
+    --muted:#A1A1AA;
+    --faint:#71717A;
+    --cyan:#F4F5F6;
+    --indigo:#D4D4D8;
+    --amber:#A1A1AA;
+    --green:#E4E4E7;
+    --red:#8B9098;
+    --hover:rgba(255,255,255,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--canvas);color:var(--text);
+    font-family:Inter,"Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;
+    font-size:13px;line-height:1.45;
+    font-variant-numeric:tabular-nums;
+    font-feature-settings:"tnum" 1;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  [hidden]{display:none !important}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .print-only{display:none}
+  .app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--canvas)}
+  .topbar{
+    height:48px;flex:none;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);
+    align-items:center;padding:0 10px;gap:10px;background:var(--panel);border-bottom:1px solid var(--line);
+    position:relative;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:8px;min-width:max-content;user-select:none}
+  .mark{
+    width:22px;height:22px;border-radius:6px;display:grid;place-items:center;
+    background:var(--elev);border:1px solid var(--line);color:var(--cyan);
+    font-size:13px;font-weight:700;
+  }
+  .logo{font-size:12px;font-weight:750;letter-spacing:.16em}
+  .switch{justify-self:center}
+  .actions{justify-self:end}
+  .seg{
+    position:relative;display:inline-flex;align-items:center;padding:3px;
+    background:var(--canvas);border:1px solid var(--line);border-radius:10px;
+  }
+  .seg-pill{
+    position:absolute;top:3px;left:0;height:calc(100% - 6px);border-radius:7px;
+    background:var(--elev);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+    transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1);
+    pointer-events:none;
+  }
+  .seg button{
+    position:relative;z-index:1;border:0;background:transparent;color:var(--muted);
+    height:26px;padding:0 12px;border-radius:7px;font-size:12px;font-weight:600;
+    white-space:nowrap;
+  }
+  .seg button[aria-selected="true"]{color:var(--text)}
+  .actions{display:flex;align-items:center;gap:6px;min-width:max-content;justify-self:end}
+  .menu{position:relative}
+  .btn{
+    height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+    background:var(--elev);color:#E4E4E7;font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn:hover{background:#222226}
+  .btn.solid{background:#F4F4F5;color:#18181B;border-color:transparent}
+  .btn.solid:hover{background:#fff}
+  .btn.quiet{background:transparent}
+  .btn.quiet:hover{background:var(--hover)}
+  .btn.danger:hover{color:var(--red);border-color:rgba(255,255,255,.35)}
+  .btn svg{display:block}
+  .pop{
+    position:absolute;top:calc(100% + 8px);right:0;min-width:230px;padding:6px;
+    background:var(--elev);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:40;
+  }
+  .pop button{
+    width:100%;text-align:left;background:transparent;border:0;color:#E4E4E7;
+    border-radius:8px;padding:8px 10px;font-size:12px;font-weight:550;display:block;
+  }
+  .pop button:hover{background:var(--hover)}
+  .pop .hint{display:block;color:var(--faint);font-size:10px;font-weight:500;margin-top:1px}
+  .workspace{flex:1;min-height:0;display:flex}
+  .sidebar{
+    width:360px;flex:none;min-width:340px;max-width:380px;background:var(--panel);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;
+  }
+  .side{flex:1;min-height:0;display:flex;flex-direction:column}
+  .block{min-height:0;display:flex;flex-direction:column}
+  .block.data{flex:1}
+  .block.models{flex:0 1 auto;max-height:46%;border-bottom:1px solid var(--line)}
+  .side-head{
+    height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;
+    color:var(--text);font-size:12px;font-weight:650;
+  }
+  .side-head .muted{color:var(--faint);font-weight:600;font-size:11px}
+  .grow{flex:1}
+  .side-head .btn{height:26px;padding:0 8px;font-size:11px}
+  .side-scroll{flex:1;min-height:0;overflow:auto}
+  .side-foot{
+    height:36px;flex:none;display:flex;align-items:center;padding:0 12px;
+    border-top:1px solid var(--line);min-width:0;
+  }
+  .badge{
+    display:flex;align-items:center;gap:7px;min-width:0;color:var(--green);
+    font-size:11px;font-weight:600;
+  }
+  .badge::before{
+    content:"";width:6px;height:6px;border-radius:50%;flex:none;background:currentColor;
+    box-shadow:0 0 8px currentColor;
+  }
+  .badge.warn{color:var(--amber)}
+  .badge.bad{color:var(--red)}
+  .badge span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+  .sheet th{
+    position:sticky;top:0;z-index:1;background:var(--elev);color:var(--faint);
+    font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  .sheet td{border-bottom:1px solid rgba(255,255,255,.05);padding:0;vertical-align:middle}
+  .sheet td.idx{width:40px;text-align:center;color:var(--faint);font-size:11px;padding:0 4px}
+  .sheet td.act{width:34px;text-align:center}
+  .sheet input{
+    width:100%;background:transparent;border:0;padding:9px 10px;outline:none;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  }
+  .sheet tr.enter{animation:rowIn .34s cubic-bezier(.16,1,.3,1)}
+  .sheet tr.hot td{background:rgba(255,255,255,.07)}
+  .sheet td:focus-within{box-shadow:inset 0 0 0 1px var(--cyan);background:rgba(255,255,255,.05)}
+  .sheet .del{
+    width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--faint);
+  }
+  .sheet tr:hover .del{color:var(--muted)}
+  .sheet .del:hover{color:var(--red);background:rgba(255,255,255,.1)}
+  .sheet td.empty{text-align:center;color:var(--muted);padding:18px 12px}
+  .cand-head,.cand{
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,.75fr) 28px;
+    gap:6px;align-items:center;padding:0 10px;
+  }
+  .cand-head{color:var(--faint);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding-bottom:6px}
+  .cand{padding-top:4px;padding-bottom:6px}
+  .cand input{
+    width:100%;min-width:0;height:30px;background:var(--canvas);border:1px solid var(--line);
+    border-radius:8px;padding:0 8px;outline:none;font-variant-numeric:tabular-nums;
+  }
+  .cand input:focus{border-color:var(--cyan)}
+  .cand .x{
+    width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--faint);
+  }
+  .cand .x:hover{color:var(--red);background:rgba(255,255,255,.1)}
+  .eq-mini{
+    grid-column:1 / -1;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:11px;color:var(--muted);padding:0 2px 2px;font-variant-numeric:tabular-nums;
+  }
+  #candidateList{overflow:auto;padding-bottom:8px}
+  .main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--canvas)}
+  .stage{flex:1.4 1 280px;min-height:0;position:relative}
+  .stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .stage canvas.hot{cursor:grab}
+  .stage canvas.dragging{cursor:grabbing}
+  .legend{
+    position:absolute;top:10px;right:12px;z-index:2;display:flex;align-items:center;gap:4px;
+    max-width:calc(100% - 24px);padding:4px;border-radius:999px;
+    background:rgba(24,24,27,.72);border:1px solid var(--line);
+    backdrop-filter:blur(9px) saturate(110%);box-shadow:0 10px 30px rgba(0,0,0,.28);
+  }
+  #legendItems{display:flex;align-items:center;gap:2px;min-width:0;overflow:auto}
+  .lg{
+    display:inline-flex;align-items:center;gap:6px;color:#D4D4D8;font-size:11px;font-weight:600;
+    padding:4px 8px;white-space:nowrap;
+  }
+  .lg i{width:8px;height:8px;border-radius:99px;display:block;flex:none}
+  .lg i.line{width:14px;height:2px;border-radius:2px}
+  .lg i.dash{width:14px;height:0;border-top:1.5px dashed var(--amber);background:transparent;border-radius:0}
+  #resToggle{
+    height:26px;border:0;border-radius:999px;background:transparent;color:var(--muted);
+    font-size:11px;font-weight:650;padding:0 10px;display:inline-flex;align-items:center;gap:6px;
+  }
+  #resToggle i{width:8px;height:8px;border-radius:99px;background:#3F3F46;display:block}
+  #resToggle[aria-pressed="true"]{color:#D4D4D8;background:rgba(255,255,255,.1)}
+  #resToggle[aria-pressed="true"] i{background:var(--amber);box-shadow:0 0 8px rgba(255,255,255,.7)}
+  .tip{
+    position:absolute;left:0;top:0;z-index:3;pointer-events:none;min-width:168px;
+    padding:10px 12px;border-radius:12px;
+    background:rgba(24,24,27,.72);border:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(9px) saturate(110%);box-shadow:0 16px 40px rgba(0,0,0,.4);
+    opacity:0;transition:opacity .12s linear;
+  }
+  .tip.show{opacity:1}
+  .tip-row{display:flex;justify-content:space-between;gap:16px;font-size:11px;padding:2px 0}
+  .tip-row span{color:var(--muted)}
+  .tip-row b{font-weight:650;font-variant-numeric:tabular-nums}
+  .tip-row b.res{color:var(--amber)}
+  .dock{
+    flex:1 1 300px;min-height:0;max-height:440px;display:flex;flex-direction:column;
+    background:var(--panel);border-top:1px solid var(--line);
+  }
+  .pills{
+    flex:none;display:grid;grid-template-columns:minmax(220px,1.45fr) repeat(3,minmax(0,1fr));
+    gap:8px;padding:10px 12px 8px;
+  }
+  .pill{
+    position:relative;min-width:0;background:var(--elev);border:1px solid var(--line);border-radius:12px;padding:9px 12px 10px;
+  }
+  .k{display:flex;align-items:center;gap:6px;color:var(--faint);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .k i{width:6px;height:6px;border-radius:99px;display:block}
+  .dot-i{background:var(--indigo)}
+  .dot-c{background:var(--cyan)}
+  .dot-a{background:var(--amber)}
+  .pill-v{
+    margin-top:7px;font-size:20px;font-weight:640;letter-spacing:-.03em;line-height:1;
+    display:flex;align-items:flex-end;gap:.28em;min-height:20px;font-variant-numeric:tabular-nums;
+  }
+  .eqvis{display:inline-flex;align-items:flex-end;gap:.28em;min-width:0}
+  .eqvis > span{height:1em;display:inline-flex;align-items:center;line-height:1}
+  .sub{margin-top:6px;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reels{display:inline-flex;align-items:flex-end;height:1em}
+  .reel{display:inline-block;height:1em;width:1ch;overflow:hidden}
+  .ch{height:1em;line-height:1}
+  .strip{display:block;transition:transform .46s cubic-bezier(.16,1,.3,1)}
+  .strip i{display:block;height:1em;line-height:1;font-style:normal;text-align:center}
+  .tabs-wrap{flex:none;padding:0 12px}
+  .tabs{display:flex;width:100%}
+  .tabs button{flex:1}
+  .tab-body{flex:1;min-height:0;overflow:auto;padding:4px 12px 14px}
+  .lead{font-size:13px;color:#E4E4E7;margin:8px 0}
+  .lead strong,.note strong{color:var(--text)}
+  .note{color:var(--muted);font-size:11px;line-height:1.55;margin:8px 0 0}
+  .meter{margin-top:12px}
+  .meter-top{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:6px}
+  .meter-top b{color:var(--text);font-weight:650}
+  .bar{height:6px;background:#27272A;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--cyan);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .callout{
+    margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14);color:#D4D4D8;font-size:12px;
+  }
+  .sheet.out td,.sheet.out th{padding:8px 10px}
+  .sheet.out td.n{text-align:right;font-variant-numeric:tabular-nums;color:#E4E4E7}
+  .sheet.out tbody tr:hover td{background:rgba(255,255,255,.025)}
+  .best td{background:rgba(255,255,255,.07)}
+  .rank{color:var(--cyan);font-weight:750}
+  .ok{color:var(--green);font-weight:700}
+  .dim{color:var(--muted)}
+  .sw{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:6px;vertical-align:middle}
+  dialog{border:0;padding:0;background:transparent;color:inherit}
+  dialog::backdrop{background:rgba(0,0,0,.58);backdrop-filter:blur(8px)}
+  .modal{
+    width:min(440px,calc(100vw - 28px));background:var(--panel);
+    border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.5);
+    padding:14px;
+  }
+  .modal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .modal-h h2{margin:0;font-size:14px;letter-spacing:-.02em}
+  .icon{
+    width:28px;height:28px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);
+  }
+  .icon:hover{background:var(--hover);color:var(--text)}
+  .hist{display:grid;gap:6px;margin-top:10px;max-height:min(420px,60vh);overflow:auto}
+  .hist-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--elev);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;
+  }
+  .hist-item strong{display:block;font-size:12px}
+  .hist-item small{color:var(--muted);font-size:10px}
+  .empty{
+    color:var(--muted);font-size:12px;text-align:center;padding:16px 10px;
+    border:1px dashed var(--line);border-radius:10px;
+  }
+  #toast{
+    position:fixed;bottom:18px;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;
+    background:#F4F4F5;color:#18181B;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700;
+    box-shadow:0 12px 40px rgba(0,0,0,.35);transition:.22s;z-index:60;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  input[type=file]{display:none}
+  @keyframes rowIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  @media(max-width:1180px){
+    .topbar{height:auto;min-height:48px;display:flex;flex-wrap:wrap;padding:8px 10px}
+    .switch{order:3;width:100%;display:flex;justify-content:center}
+    .switch .seg{width:100%}
+    .switch .seg button{flex:1}
+    .actions{margin-left:auto}
+  }
+  @media(max-width:860px){
+    .app{height:auto;min-height:100dvh;overflow:auto}
+    .workspace{flex-direction:column}
+    .sidebar{width:100%;min-width:0;max-width:none;border-right:0;border-bottom:1px solid var(--line)}
+    .side-scroll{max-height:300px}
+    .block.models{max-height:240px}
+    .stage{height:72vw;min-height:300px;flex:none}
+    .dock{max-height:none;flex:none}
+    .tab-body{overflow:visible}
+    .pills{grid-template-columns:1fr 1fr}
+    .pill:first-child{grid-column:1 / -1}
+    .tabs button{font-size:11px;padding:0 8px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  @media print{
+    .print-only{display:block}
+    .topbar,.legend,.tip,#toast,.menu .pop,dialog{display:none!important}
+    body{background:#fff;color:#111}
+    .app{height:auto;overflow:visible;background:#fff}
+    .workspace{display:block}
+    .sidebar{width:auto;max-width:none;min-width:0;border:0;background:#fff}
+    .tab-panel[hidden]{display:block !important}
+    .main{display:block}
+    .stage{height:340px;border:1px solid #ddd}
+    .dock{max-height:none;border:0;background:#fff;display:block}
+    .pills{grid-template-columns:1fr 1fr 1fr 1fr}
+    .pill,.modal,.hist-item{background:#fff;color:#111;border:1px solid #ccc}
+    .k,.sub,.note,.badge,.sheet th,.eq-mini{color:#444}
+    .tab-body{overflow:visible;padding:0}
+    .tab-panel[hidden]{display:block!important}
+    .tabs-wrap{display:none}
+    .sheet th{background:#f4f4f5;color:#333}
+    .sheet td,.sheet input{color:#111}
+    .callout{background:#f8fafc;color:#111}
+    h3{font-size:13px;margin:16px 0 6px}
+  }
+
+  :root{
+    --canvas:#09090B;
+    --panel:rgba(17,17,20,.9);
+    --elev:rgba(255,255,255,.055);
+    --line:rgba(255,255,255,.12);
+    --text:#FAFAFA;
+    --muted:#B4B4BC;
+    --faint:#85858E;
+    --cyan:#F4F5F6;
+    --indigo:#D4D4D8;
+    --amber:#A1A1AA;
+    --green:#E4E4E7;
+    --red:#8B9098;
+    --hover:rgba(255,255,255,.08);
+  }
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{background:var(--canvas)}
+  .app{height:100dvh;min-height:0;overflow:hidden;background:var(--canvas)}
+  .topbar{
+    flex:none;height:52px;margin:8px 12px 0;width:calc(100% - 24px);padding:0 12px;
+    border:1px solid var(--line);border-radius:12px;background:rgba(24,24,27,.88);
+    box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.09);
+    backdrop-filter:blur(8px) saturate(108%);-webkit-backdrop-filter:blur(8px) saturate(108%);
+  }
+  .mark{display:none}
+  .logo{font-size:13px;letter-spacing:.14em}
+  .actions{gap:6px}
+  .btn{height:30px;padding:0 9px;border-radius:8px;transition:background .18s,border-color .18s,transform .18s}
+  .btn:hover{transform:translateY(-1px)}
+  .workspace{
+    flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,35fr) minmax(0,65fr);
+    gap:12px;padding:12px;
+  }
+  .sidebar{
+    width:auto;min-width:0;max-width:none;min-height:0;border:1px solid var(--line);
+    border-radius:14px;overflow:hidden;background:rgba(17,17,20,.88);
+    box-shadow:0 14px 36px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.06);
+    backdrop-filter:blur(7px) saturate(106%);-webkit-backdrop-filter:blur(7px) saturate(106%);
+  }
+  .side,.block.data{min-height:0}
+  .side-head{height:44px;padding:0 14px}
+  .side-scroll{overscroll-behavior:contain}
+  .main{
+    min-width:0;min-height:0;height:100%;overflow:hidden;border:1px solid var(--line);
+    border-radius:14px;background:rgba(17,17,20,.62);
+    box-shadow:0 14px 36px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.05);
+  }
+  .stage{flex:1.2 1 300px;min-height:220px;background:rgba(255,255,255,.012)}
+  .stage canvas{touch-action:none}
+  .legend,.tip,.pop,.modal{
+    background:rgba(24,24,27,.9);border-color:rgba(255,255,255,.14);
+    backdrop-filter:blur(8px) saturate(108%);-webkit-backdrop-filter:blur(8px) saturate(108%);
+  }
+  .dock{
+    flex:1 1 320px;min-height:270px;max-height:none;overflow:hidden;
+    background:rgba(17,17,20,.92);border-top:1px solid var(--line);
+  }
+  .pills{grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px 8px}
+  .pill{
+    min-height:68px;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.045);
+    border-color:rgba(255,255,255,.11);box-shadow:inset 0 1px rgba(255,255,255,.055);
+    transition:background .2s,border-color .2s,transform .2s;
+  }
+  .pill:hover{transform:translateY(-2px);background:rgba(255,255,255,.065);border-color:rgba(255,255,255,.18)}
+  .pill-v{font-size:19px}
+  .tabs-wrap{padding:0 12px}
+  .tabs-wrap .seg{width:100%}
+  .tabs button{flex:1;min-width:0;padding:0 8px;font-size:11px}
+  .tab-body{overscroll-behavior:contain}
+  .sheet tr.hot td{background:rgba(255,255,255,.08)}
+  .sheet td:focus-within{background:rgba(255,255,255,.06)}
+  .bar i{background:#F4F5F6}
+  .seg-pill{background:rgba(255,255,255,.11);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+  .sidebar:focus-within,.main:focus-within{border-color:rgba(255,255,255,.2)}
+  .side-scroll,.tab-body,#candidateList{scrollbar-color:rgba(255,255,255,.22) transparent;scrollbar-width:thin}
+  .mode-enter{animation:mode-arrive .64s cubic-bezier(.2,.8,.2,1) both}
+  .tab-enter{animation:tab-arrive .48s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes mode-arrive{
+    0%{opacity:.45;transform:translateY(10px) scale(.995)}
+    72%{opacity:1;transform:translateY(-1px) scale(1.001)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes tab-arrive{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+  @media(max-width:1180px){
+    .topbar{
+      height:auto;min-height:52px;display:flex;flex-wrap:wrap;justify-content:space-between;
+      gap:8px;padding:8px 10px;margin:6px 8px 0;width:calc(100% - 16px);
+    }
+    .brand{order:1}
+    .actions{order:2;margin-left:auto;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+    .switch{order:3;width:100%;display:flex;justify-content:stretch}
+    .switch .seg{width:100%}
+    .switch .seg button{flex:1}
+    .workspace{grid-template-columns:minmax(290px,35fr) minmax(0,65fr);padding:8px;gap:8px}
+  }
+  @media(max-width:860px){
+    html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+    .app{height:auto;min-height:100dvh;overflow:visible}
+    .topbar{
+      display:grid;grid-template-columns:1fr;justify-items:stretch;gap:8px;
+      margin:6px 8px;width:calc(100% - 16px);padding:10px;
+    }
+    .brand{order:0;justify-self:start}
+    .switch{order:0;width:100%}
+    .actions{
+      order:0;width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;
+      padding-bottom:2px;scrollbar-width:none;
+    }
+    .actions::-webkit-scrollbar{display:none}
+    .actions .btn{flex:none}
+    .workspace{display:flex;flex-direction:column;gap:10px;padding:0 8px 12px}
+    .sidebar{
+      width:100%;min-width:0;max-width:none;height:min(44dvh,380px);min-height:300px;border-radius:12px;
+    }
+    .block.models{max-height:44%;flex:0 1 44%}
+    .main{height:auto;min-height:0;overflow:visible;border-radius:12px}
+    .stage{height:clamp(280px,68vw,460px);min-height:280px;flex:none}
+    .dock{min-height:390px;max-height:none;flex:none;overflow:visible;border-radius:0 0 12px 12px}
+    .tab-body{overflow:visible;flex:1}
+    .side-scroll{max-height:none}
+    .tabs{overflow-x:auto}
+    .tabs button{flex:0 0 auto;min-width:max-content}
+    .pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pill:first-child{grid-column:1 / -1}
+  }
+  @media(max-width:520px){
+    .topbar{gap:8px}
+    .actions{gap:5px}
+    .actions .btn{height:29px;padding:0 8px;font-size:11px}
+    .side-head{padding:0 10px}
+    .pills{gap:6px;padding:9px}
+    .pill{min-height:64px;padding:8px}
+    .pill-v{font-size:17px}
+    .tabs-wrap{padding:0 9px}
+    .tab-body{padding:6px 9px 12px}
+    .stage{height:72vw;min-height:270px}
+  }
+  @media(prefers-reduced-motion:reduce){.mode-enter,.tab-enter{animation-duration:.01ms!important}}
+
+
+  @media(max-height:680px) and (min-width:861px){
+    .workspace{padding:8px;gap:8px}
+    .stage{height:32dvh;min-height:136px;flex:0 1 32dvh}
+    .dock{min-height:246px;flex:1 1 240px}
+    .pills{gap:6px;padding:7px 10px 6px}
+    .pill{min-height:59px;padding:7px 9px}
+    .pill-v{margin-top:4px;font-size:17px}
+    .sub{margin-top:4px;font-size:10px}
+    .tabs-wrap{padding:0 10px}
+    .tab-body{min-height:104px}
+  }
+  @media(max-height:520px) and (min-width:861px){
+    .stage{height:28dvh;min-height:116px;flex-basis:28dvh}
+    .dock{min-height:220px;flex-basis:220px}
+    .pills{padding:6px 9px 5px}
+    .pill{min-height:54px;padding:6px 8px}
+    .pill-v{font-size:16px}
+    .tab-body{min-height:80px}
+  }
+
+</style>
+</head>
+<body data-mode="analysis">
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">∑</span><span class="logo">AXIOM</span></div>
+    <nav class="switch" aria-label="Mode">
+      <div class="seg" id="modeSeg" role="tablist">
+        <div class="seg-pill" aria-hidden="true"></div>
+        <button type="button" role="tab" id="tabAnalysis" aria-selected="true" aria-controls="sideAnalysis" data-mode="analysis">Regresi</button>
+        <button type="button" role="tab" id="tabCompare" aria-selected="false" aria-controls="sideCompare" data-mode="compare">Bandingkan</button>
+      </div>
+    </nav>
+    <div class="actions">
+      <button type="button" class="btn" id="addRowBtn" aria-label="Tambah baris">+ Baris</button>
+      <div class="menu">
+        <button type="button" class="btn" id="presetBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Preset contoh">Contoh</button>
+        <div class="pop" id="presetPop" hidden role="menu">
+          <button type="button" data-example="positive" role="menuitem">Korelasi positif<span class="hint">Hubungan searah yang kuat</span></button>
+          <button type="button" data-example="negative" role="menuitem">Korelasi negatif<span class="hint">Hubungan berlawanan arah</span></button>
+          <button type="button" data-example="weak" role="menuitem">Korelasi lemah<span class="hint">Pola yang tersebar</span></button>
+          <button type="button" data-example="xconstant" role="menuitem">X konstan<span class="hint">Variasi X = 0, regresi gagal</span></button>
+          <button type="button" data-example="yconstant" role="menuitem">Y konstan<span class="hint">r = 0</span></button>
+          <button type="button" data-example="default" role="menuitem">Dataset awal<span class="hint">Kembalikan contoh bawaan</span></button>
+        </div>
+      </div>
+      <div class="menu">
+        <button type="button" class="btn" id="csvBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Impor atau ekspor CSV">CSV</button>
+        <div class="pop" id="csvPop" hidden role="menu">
+          <button type="button" id="importBtn" role="menuitem">Impor CSV</button>
+          <button type="button" id="exportBtn" role="menuitem">Ekspor CSV</button>
+        </div>
+      </div>
+      <button type="button" class="btn" id="historyBtn" aria-label="Riwayat">Riwayat</button>
+      <button type="button" class="btn" id="printBtn" aria-label="Cetak atau PDF">Cetak/PDF</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="side" id="sideAnalysis">
+        <div class="block data">
+          <div class="side-head"><span>Data</span><span class="muted" id="rowCount">06</span></div>
+          <div class="side-scroll" id="dataScroll">
+            <table class="sheet">
+              <thead><tr><th>No</th><th>X</th><th>Y</th><th></th></tr></thead>
+              <tbody id="dataBody"></tbody>
+            </table>
+          </div>
+          <div class="side-foot"><div id="validation" class="badge" role="status"></div></div>
+        </div>
+      </div>
+      <div class="side" id="sideCompare" hidden>
+        <div class="block models">
+          <div class="side-head">
+            <span>Model</span><span class="muted" id="candidateCount">03</span>
+            <span class="grow"></span>
+            <button type="button" class="btn" id="addCandidateBtn">+ Model</button>
+          </div>
+          <div class="cand-head"><span>Nama</span><span>a</span><span>b</span><span></span></div>
+          <div id="candidateList"></div>
+        </div>
+        <div class="block data">
+          <div class="side-head">
+            <span>Data</span><span class="muted" id="compareCount">06</span>
+            <span class="grow"></span>
+            <button type="button" class="btn quiet" id="copyDataBtn" title="Salin data dari Regression Studio">Salin</button>
+            <button type="button" class="btn quiet danger" id="clearCompareBtn" title="Hapus seluruh data pembanding">Kosongkan</button>
+          </div>
+          <div class="side-scroll" id="compareScroll">
+            <table class="sheet">
+              <thead><tr><th>No</th><th>X</th><th>Y</th><th></th></tr></thead>
+              <tbody id="compareDataBody"></tbody>
+            </table>
+          </div>
+          <div class="side-foot"><div id="compareValidation" class="badge" role="status"></div></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="print-only"><strong>AXIOM</strong> · Regression Studio</div>
+      <section class="stage" aria-label="Grafik">
+        <canvas id="chart" aria-label="Scatter plot interaktif"></canvas>
+        <div class="legend">
+          <div id="legendItems"></div>
+          <button type="button" id="resToggle" aria-pressed="true"><i></i>Residual</button>
+        </div>
+        <div class="tip" id="tip" role="tooltip" aria-hidden="true">
+          <div class="tip-row"><span>X</span><b id="tipX">—</b></div>
+          <div class="tip-row"><span>Y aktual</span><b id="tipY">—</b></div>
+          <div class="tip-row"><span>Prediksi ŷ</span><b id="tipYhat">—</b></div>
+          <div class="tip-row"><span>Residual (e)</span><b id="tipE" class="res">—</b></div>
+        </div>
+      </section>
+      <section class="dock" aria-label="Hasil">
+        <div class="pills">
+          <article class="pill">
+            <div class="k"><i class="dot-i"></i><span id="kEq">Persamaan</span></div>
+            <div class="pill-v">
+              <span class="sr" id="eqSr">ŷ = a + bx</span>
+              <span class="eqvis" id="eqVis" aria-hidden="true"><span>ŷ =</span><span id="reelA" class="reels"></span><span id="eqSign">+</span><span id="reelB" class="reels"></span><span>x</span></span>
+              <span id="eqDash" hidden>—</span>
+            </div>
+            <div class="sub" id="eqSub">OLS</div>
+          </article>
+          <article class="pill">
+            <div class="k"><i class="dot-c" id="dot2"></i><span id="k2">Pearson r</span></div>
+            <div class="pill-v"><span class="sr" id="sr2">—</span><span id="reel2" class="reels" aria-hidden="true"></span></div>
+            <div class="sub" id="sub2">koefisien korelasi</div>
+          </article>
+          <article class="pill">
+            <div class="k"><i class="dot-i" id="dot3"></i><span id="k3">R²</span></div>
+            <div class="pill-v"><span class="sr" id="sr3">—</span><span id="reel3" class="reels" aria-hidden="true"></span></div>
+            <div class="sub" id="sub3">koefisien determinasi</div>
+          </article>
+          <article class="pill">
+            <div class="k"><i class="dot-a" id="dot4"></i><span id="k4">SSE</span></div>
+            <div class="pill-v"><span class="sr" id="sr4">—</span><span id="reel4" class="reels" aria-hidden="true"></span></div>
+            <div class="sub" id="sub4">RMSE —</div>
+          </article>
+        </div>
+        <div class="tabs-wrap">
+          <div class="seg tabs" id="tabSeg" role="tablist" aria-label="Inspector">
+            <div class="seg-pill" aria-hidden="true"></div>
+            <button type="button" role="tab" data-tab="summary" aria-selected="true">Ringkasan & Interpretasi</button>
+            <button type="button" role="tab" data-tab="stats" aria-selected="false">Statistik Deskriptif</button>
+            <button type="button" role="tab" data-tab="pred" aria-selected="false">Tabel Prediksi & Residual</button>
+          </div>
+        </div>
+        <div class="tab-body">
+          <section class="tab-panel" data-panel="summary">
+            <h3 class="print-only">Ringkasan & Interpretasi</h3>
+            <div id="summaryAnalysis">
+              <p class="lead" id="quickInsight"></p>
+              <p class="lead" id="interpretation"></p>
+              <div class="meter">
+                <div class="meter-top"><span>Variasi Y dijelaskan model</span><b id="catLabel">—</b></div>
+                <div class="bar" aria-hidden="true"><i id="kdBar"></i></div>
+              </div>
+              <p class="note">Kategori berdasarkan |r|: 0,00–0,19 sangat lemah; 0,20–0,39 lemah; 0,40–0,59 sedang; 0,60–0,79 kuat; 0,80–1,00 sangat kuat.</p>
+              <p class="note">Catatan metodologis: korelasi dan koefisien determinasi tidak otomatis membuktikan hubungan sebab-akibat.</p>
+            </div>
+            <div id="summaryCompare" hidden>
+              <div class="side-scroll" style="overflow:auto">
+                <table class="sheet out">
+                  <thead><tr><th>Peringkat</th><th>Model</th><th>Persamaan</th><th>SSE</th><th>MSE</th><th>RMSE</th><th>Status</th></tr></thead>
+                  <tbody id="rankingBody"></tbody>
+                </table>
+              </div>
+              <div class="callout" id="bestInsight"></div>
+            </div>
+          </section>
+          <section class="tab-panel" data-panel="stats" hidden>
+            <h3 class="print-only">Statistik Deskriptif</h3>
+            <table class="sheet out">
+              <thead><tr><th>Komponen</th><th style="text-align:right">Variabel X</th><th style="text-align:right">Variabel Y</th></tr></thead>
+              <tbody id="statsBody"></tbody>
+            </table>
+          </section>
+          <section class="tab-panel" data-panel="pred" hidden>
+            <h3 class="print-only">Tabel Prediksi & Residual</h3>
+            <div style="overflow:auto">
+              <table class="sheet out" id="predTable">
+                <thead id="predHead"></thead>
+                <tbody id="predictionBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="historyModal">
+  <div class="modal">
+    <div class="modal-h">
+      <h2>Riwayat</h2>
+      <button type="button" class="icon" id="closeHistory" aria-label="Tutup">✕</button>
+    </div>
+    <p class="note" style="margin-top:0">Snapshot disimpan di browser ini lewat LocalStorage, bukan dikirim ke server.</p>
+    <button type="button" class="btn solid" id="saveHistoryBtn">Simpan sesi ini</button>
+    <div id="historyList" class="hist"></div>
+  </div>
+</dialog>
+<input id="csvInput" type="file" accept=".csv,.txt,text/csv" />
+<input id="compareCsvInput" type="file" accept=".csv,.txt,text/csv" />
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const palette = ['#F4F5F6', '#D4D4D8', '#A1A1AA', '#E4E4E7', '#8B9098', '#C7C9CD'];
+
+  const fmt = (v, digits = 3) => Number.isFinite(v) ? Number(v.toFixed(digits)).toString() : '—';
+  const fixed = (v, digits = 3) => Number.isFinite(v) ? v.toFixed(digits) : '—';
+  const parseNum = value => {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+    const cleaned = String(value ?? '').trim().replace(/\s/g, '').replace(',', '.');
+    return cleaned === '' ? NaN : Number(cleaned);
+  };
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const numVal = v => Number.isFinite(v) ? String(v) : '';
+  const round4 = v => Math.round(v * 10000) / 10000;
+
+  function formatFixed(v, digits) {
+    if (!Number.isFinite(v)) return '—';
+    const abs = Math.abs(v);
+    let d = digits;
+    if (abs >= 100000) d = 0;
+    else if (abs >= 10000) d = Math.min(1, digits);
+    else if (abs >= 1000) d = Math.min(2, digits);
+    const body = abs.toFixed(d);
+    if (Number(body) === 0) return Number(0).toFixed(d);
+    return (v < 0 ? '−' : '') + body;
+  }
+
+  const defaultData = [{x:1,y:2.1},{x:2,y:3.8},{x:3,y:5.2},{x:4,y:7.1},{x:5,y:8.2},{x:6,y:10.1}];
+  const examples = {
+    positive:[{x:1,y:2},{x:2,y:4.1},{x:3,y:5.9},{x:4,y:8.2},{x:5,y:9.8},{x:6,y:12.1}],
+    negative:[{x:1,y:12},{x:2,y:10},{x:3,y:8.2},{x:4,y:6},{x:5,y:4.1},{x:6,y:2}],
+    weak:[{x:1,y:8},{x:2,y:4},{x:3,y:9},{x:4,y:5},{x:5,y:7},{x:6,y:3}],
+    xconstant:[{x:4,y:2},{x:4,y:5},{x:4,y:7},{x:4,y:9}],
+    yconstant:[{x:1,y:5},{x:2,y:5},{x:3,y:5},{x:4,y:5},{x:5,y:5}],
+    default: defaultData
+  };
+
+  let mode = 'analysis';
+  let tab = 'summary';
+  let showResiduals = true;
+  let data = defaultData.map(d => ({...d}));
+  let compareData = defaultData.map(d => ({...d}));
+  let candidates = [
+    {label:'Model Alpha', a:'0.2', b:'1.6'},
+    {label:'Model Beta', a:'1', b:'1.4'},
+    {label:'Model Gamma', a:'-0.5', b:'1.8'}
+  ];
+  let lastResult = null;
+  let compareState = {ok:false, message:'', results:[], points:[]};
+  let annCache = [];
+  let enterRow = -1;
+  let animateAll = false;
+  let snapNext = true;
+  let toastTimer;
+  let freezeBounds = false;
+  let dragIndex = -1;
+  let dragSrc = -1;
+  let hoverIndex = -1;
+  let mouseX = 0, mouseY = 0, mouseIn = false;
+  let layout = null;
+  let printMode = false;
+
+  const canvas = $('#chart');
+  const ctx = canvas.getContext('2d');
+  const tip = $('#tip');
+
+  function toast(message) {
+    const el = $('#toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function moments(points) {
+    const n = points.length;
+    if (!n) return null;
+    const sx = points.reduce((s,p) => s + p.x, 0);
+    const sy = points.reduce((s,p) => s + p.y, 0);
+    const sxx = points.reduce((s,p) => s + p.x * p.x, 0);
+    const syy = points.reduce((s,p) => s + p.y * p.y, 0);
+    const sxy = points.reduce((s,p) => s + p.x * p.y, 0);
+    const meanX = sx / n, meanY = sy / n;
+    const xs = points.map(p => p.x).sort((a,b) => a - b);
+    const ys = points.map(p => p.y).sort((a,b) => a - b);
+    const median = arr => arr.length % 2 ? arr[(arr.length - 1) / 2] : (arr[arr.length / 2 - 1] + arr[arr.length / 2]) / 2;
+    const sumSqX = points.reduce((s,p) => s + (p.x - meanX) ** 2, 0);
+    const sumSqY = points.reduce((s,p) => s + (p.y - meanY) ** 2, 0);
+    const varianceX = sumSqX / n, varianceY = sumSqY / n;
+    return {
+      n, sx, sy, sxx, syy, sxy, meanX, meanY,
+      minX: xs[0], maxX: xs.at(-1), minY: ys[0], maxY: ys.at(-1),
+      medianX: median(xs), medianY: median(ys),
+      varianceX, varianceY, sdX: Math.sqrt(varianceX), sdY: Math.sqrt(varianceY),
+      den: n * sxx - sx * sx, denY: n * syy - sy * sy
+    };
+  }
+
+  function validRows(rows) {
+    return rows.filter(d => Number.isFinite(parseNum(d.x)) && Number.isFinite(parseNum(d.y))).map(d => ({x: parseNum(d.x), y: parseNum(d.y)}));
+  }
+  function annotate(rows) {
+    const out = [];
+    rows.forEach((d, srcIndex) => {
+      const x = parseNum(d.x), y = parseNum(d.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) out.push({x, y, srcIndex});
+    });
+    return out;
+  }
+
+  function calculate(rows) {
+    const points = validRows(rows);
+    const n = points.length;
+    const stats = moments(points);
+    if (n < 3) return {ok:false, message:`Dibutuhkan minimal 3 pasangan data valid. Saat ini: ${n}.`, n, points, stats};
+    if (Math.abs(stats.den) < 1e-12) return {ok:false, message:'Variabel X konstan. Regresi linear tidak dapat dihitung karena variasi X = 0.', n, points, stats};
+    const {sx, sy, sxy, den, denY, meanX, meanY} = stats;
+    const b = (n * sxy - sx * sy) / den;
+    const a = meanY - b * meanX;
+    const predictions = points.map((p, i) => {
+      const yhat = a + b * p.x, res = p.y - yhat;
+      return {...p, index:i + 1, yhat, res, sq: res * res};
+    });
+    const sse = predictions.reduce((s,p) => s + p.sq, 0);
+    const r = denY <= 1e-12 ? 0 : (n * sxy - sx * sy) / Math.sqrt(den * denY);
+    const r2 = r * r;
+    const mse = sse / n, rmse = Math.sqrt(mse);
+    return {
+      ok:true, points, predictions, a, b, sse, mse, rmse, r, r2,
+      kd: r2 * 100, unexplained: (1 - r2) * 100, ...stats
+    };
+  }
+
+  function category(r) {
+    const v = Math.abs(r);
+    if (v < .2) return 'Sangat lemah';
+    if (v < .4) return 'Lemah';
+    if (v < .6) return 'Sedang';
+    if (v < .8) return 'Kuat';
+    return 'Sangat kuat';
+  }
+  function equation(a, b) {
+    return `ŷ = ${fmt(a)} ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}x`;
+  }
+
+  function setBadge(el, kind, text, title) {
+    if (el.dataset.t === text && el.dataset.k === kind) { el.title = title || text; return; }
+    el.dataset.t = text;
+    el.dataset.k = kind;
+    el.className = 'badge' + (kind ? ' ' + kind : '');
+    el.title = title || text;
+    el.innerHTML = `<span>${escapeHtml(text)}</span>`;
+  }
+
+  function renderSheet(body, rows) {
+    if (!rows.length) {
+      body.innerHTML = `<tr class="${animateAll || enterRow === 0 ? 'enter' : ''}"><td class="empty" colspan="4">Belum ada baris.</td></tr>`;
+      enterRow = -1; animateAll = false;
+      return;
+    }
+    body.innerHTML = rows.map((d, i) => `
+      <tr class="${animateAll || i === enterRow ? 'enter' : ''}" data-row="${i}">
+        <td class="idx">${String(i + 1).padStart(2, '0')}</td>
+        <td><input data-i="${i}" data-f="x" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="X baris ${i + 1}" value="${escapeHtml(numVal(d.x))}"></td>
+        <td><input data-i="${i}" data-f="y" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Y baris ${i + 1}" value="${escapeHtml(numVal(d.y))}"></td>
+        <td class="x"><button type="button" class="x" data-del="${i}" title="Hapus baris" aria-label="Hapus baris ${i + 1}">×</button></td>
+      </tr>`).join('');
+    enterRow = -1;
+    animateAll = false;
+  }
+
+  function focusCell(body, i, field) {
+    const el = body.querySelector(`input[data-i="${i}"][data-f="${field}"]`);
+    if (!el) return;
+    el.focus();
+    el.select();
+  }
+
+  function bindSheet(body, getRows, after, add) {
+    body.addEventListener('input', e => {
+      const t = e.target;
+      if (!t.matches('input[data-i]')) return;
+      const row = getRows()[+t.dataset.i];
+      if (!row) return;
+      row[t.dataset.f] = parseNum(t.value);
+      after();
+    });
+    body.addEventListener('click', e => {
+      const b = e.target.closest('[data-del]');
+      if (!b) return;
+      getRows().splice(+b.dataset.del, 1);
+      renderSheet(body, getRows());
+      after();
+    });
+    body.addEventListener('keydown', e => {
+      const t = e.target;
+      if (!t.matches('input[data-i]')) return;
+      const rows = getRows();
+      const i = +t.dataset.i;
+      const field = t.dataset.f;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const next = i + (e.shiftKey ? -1 : 1);
+        if (next >= rows.length) add(field);
+        else if (next >= 0) focusCell(body, next, field);
+      } else if (e.key === 'Tab' && !e.shiftKey && field === 'y' && i === rows.length - 1) {
+        e.preventDefault();
+        add('x');
+      }
+    });
+  }
+
+  function addAnalysisRow(field = 'x') {
+    data.push({x:NaN, y:NaN});
+    enterRow = data.length - 1;
+    renderSheet($('#dataBody'), data);
+    $('#rowCount').textContent = String(data.length).padStart(2, '0');
+    updateAnalysis();
+    focusCell($('#dataBody'), enterRow < 0 ? data.length - 1 : data.length - 1, field);
+    $('#dataScroll').scrollTop = $('#dataScroll').scrollHeight;
+  }
+  function addCompareRow(field = 'x') {
+    compareData.push({x:NaN, y:NaN});
+    enterRow = compareData.length - 1;
+    renderSheet($('#compareDataBody'), compareData);
+    updateComparison();
+    focusCell($('#compareDataBody'), compareData.length - 1, field);
+    $('#compareScroll').scrollTop = $('#compareScroll').scrollHeight;
+  }
+
+  function statsRows(stats) {
+    if (!stats) return '';
+    const rows = [
+      ['Jumlah observasi (n)', stats.n, stats.n],
+      ['Jumlah nilai (Σ)', fmt(stats.sx), fmt(stats.sy)],
+      ['Rata-rata (mean)', fmt(stats.meanX), fmt(stats.meanY)],
+      ['Median', fmt(stats.medianX), fmt(stats.medianY)],
+      ['Nilai minimum', fmt(stats.minX), fmt(stats.minY)],
+      ['Nilai maksimum', fmt(stats.maxX), fmt(stats.maxY)],
+      ['Varians populasi', fmt(stats.varianceX), fmt(stats.varianceY)],
+      ['Simpangan baku populasi', fmt(stats.sdX), fmt(stats.sdY)]
+    ];
+    return rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
+  }
+
+  function renderAnalysisInspector() {
+    const res = lastResult;
+    const insight = $('#quickInsight');
+    const interp = $('#interpretation');
+    if (!res || !res.ok) {
+      const msg = res?.message || 'Masukkan data untuk melihat pola hubungan antara X dan Y.';
+      insight.textContent = msg;
+      interp.textContent = 'Periksa kembali input agar analisis dapat dijalankan.';
+      $('#catLabel').textContent = '—';
+      $('#kdBar').style.width = '0%';
+      $('#statsBody').innerHTML = statsRows(res?.stats) || `<tr><td class="empty" colspan="3">Belum ada data valid.</td></tr>`;
+      $('#predHead').innerHTML = `<tr><th>No.</th><th>X aktual</th><th>Y aktual</th><th>Prediksi ŷ</th><th>Residual (Y − ŷ)</th><th>Residual²</th></tr>`;
+      $('#predictionBody').innerHTML = `<tr><td class="empty" colspan="6">Periksa kembali input agar analisis dapat dijalankan.</td></tr>`;
+      return;
+    }
+    const direction = res.b > 0 ? 'positif' : res.b < 0 ? 'negatif' : 'datar';
+    insight.innerHTML = `Model menemukan hubungan <strong>${res.b >= 0 ? 'searah' : 'berlawanan arah'}</strong> antara X dan Y. Besar korelasinya termasuk kategori <strong>${category(res.r).toLowerCase()}</strong>.`;
+    interp.innerHTML = `Persamaan regresi yang terbentuk adalah <strong>${equation(res.a, res.b)}</strong>. Setiap kenaikan 1 satuan X diperkirakan ${res.b >= 0 ? 'meningkatkan' : 'menurunkan'} Y sebesar <strong>${fmt(Math.abs(res.b))}</strong> satuan. Hubungan linear memiliki korelasi <strong>${direction}</strong> dengan kekuatan <strong>${category(res.r).toLowerCase()}</strong> (r = ${fixed(res.r, 4)}). Model menjelaskan sekitar <strong>${fixed(res.kd, 2)}%</strong> variasi Y pada dataset ini.`;
+    $('#catLabel').textContent = category(res.r);
+    $('#kdBar').style.width = Math.max(0, Math.min(100, res.kd)) + '%';
+    $('#statsBody').innerHTML = statsRows(res);
+    $('#predHead').innerHTML = `<tr><th>No.</th><th>X aktual</th><th>Y aktual</th><th>Prediksi ŷ</th><th>Residual (Y − ŷ)</th><th>Residual²</th></tr>`;
+    $('#predictionBody').innerHTML = res.predictions.map(p => `<tr><td>${p.index}</td><td class="n">${fmt(p.x)}</td><td class="n">${fmt(p.y)}</td><td class="n">${fmt(p.yhat)}</td><td class="n">${fmt(p.res)}</td><td class="n">${fmt(p.sq)}</td></tr>`).join('');
+  }
+
+  function renderCompareInspector() {
+    const {ok, results, points} = compareState;
+    if (!results.length) {
+      $('#rankingBody').innerHTML = `<tr><td class="empty" colspan="7">${escapeHtml(compareState.message || 'Belum ada hasil evaluasi.')}</td></tr>`;
+      $('#bestInsight').textContent = points.length < 3 ? 'Pilih dataset dan model kandidat untuk melihat peringkat.' : 'Tambahkan setidaknya satu persamaan dengan a dan b numerik.';
+    } else {
+      $('#rankingBody').innerHTML = results.map((r, i) => `<tr class="${i === 0 ? 'best' : ''}"><td class="rank">#${i + 1}</td><td><i class="sw" style="background:${r.color}"></i><strong>${escapeHtml(r.label)}</strong></td><td>${escapeHtml(equation(r.a, r.b))}</td><td class="n">${fmt(r.sse)}</td><td class="n">${fmt(r.mse)}</td><td class="n">${fmt(r.rmse)}</td><td>${i === 0 ? '<span class="ok">Terbaik</span>' : '<span class="dim">Kandidat</span>'}</td></tr>`).join('');
+      const best = results[0];
+      $('#bestInsight').innerHTML = `Model <strong>${escapeHtml(best.label)}</strong> menjadi kandidat terbaik dengan SSE <strong>${fmt(best.sse)}</strong>, MSE <strong>${fmt(best.mse)}</strong>, dan RMSE <strong>${fmt(best.rmse)}</strong>. Model ini memiliki total kuadrat kesalahan terendah pada dataset pembanding yang digunakan.`;
+    }
+    const stats = moments(points);
+    $('#statsBody').innerHTML = statsRows(stats) || `<tr><td class="empty" colspan="3">Belum ada data valid.</td></tr>`;
+    $('#predHead').innerHTML = `<tr><th>No.</th><th>X</th><th>Y aktual</th><th>ŷ terbaik</th><th>Residual</th><th>e²</th></tr>`;
+    if (ok && results[0]) {
+      $('#predictionBody').innerHTML = results[0].detail.map(p => `<tr><td>${p.index}</td><td class="n">${fmt(p.x)}</td><td class="n">${fmt(p.y)}</td><td class="n">${fmt(p.yhat)}</td><td class="n">${fmt(p.res)}</td><td class="n">${fmt(p.sq)}</td></tr>`).join('');
+    } else {
+      $('#predictionBody').innerHTML = `<tr><td class="empty" colspan="6">${points.length ? 'Belum ada hasil evaluasi.' : 'Dataset kosong.'}</td></tr>`;
+    }
+  }
+
+  const reelA = createReel($('#reelA'));
+  const reelB = createReel($('#reelB'));
+  const reel2 = createReel($('#reel2'));
+  const reel3 = createReel($('#reel3'));
+  const reel4 = createReel($('#reel4'));
+  let reelsSnap = true;
+
+  function createReel(el) {
+    let current = null;
+    function paint(text, snap) {
+      const chars = [...text];
+      el.innerHTML = chars.map(ch => /\d/.test(ch)
+        ? `<span class="reel"><span class="strip">${Array.from({length:10}, (_, d) => `<i>${d}</i>`).join('')}</span></span>`
+        : `<span class="ch">${escapeHtml(ch)}</span>`).join('');
+      const strips = [...el.querySelectorAll('.strip')];
+      let di = 0;
+      chars.forEach(ch => {
+        if (!/\d/.test(ch)) return;
+        const strip = strips[di++];
+        strip.style.transition = 'none';
+        strip.style.transform = `translateY(${-Number(ch)}em)`;
+      });
+      if (!snap) {
+        strips.forEach(strip => {
+          const target = strip.style.transform;
+          strip.style.transform = 'translateY(0.35em)';
+          strip.getBoundingClientRect();
+          strip.style.transition = '';
+          strip.style.transform = target;
+        });
+      } else {
+        el.getBoundingClientRect();
+        strips.forEach(strip => { strip.style.transition = ''; });
+      }
+      current = text;
+    }
+    return {
+      set(text, snap) {
+        if (text === current && !snap) {
+          const strips = [...el.querySelectorAll('.strip')];
+          let di = 0;
+          let changed = false;
+          [...text].forEach(ch => {
+            if (!/\d/.test(ch)) return;
+            const strip = strips[di++];
+            const next = `translateY(${-Number(ch)}em)`;
+            if (strip && strip.style.transform !== next) {
+              strip.style.transition = snap ? 'none' : '';
+              strip.style.transform = next;
+              changed = true;
+            }
+          });
+          if (!changed) return;
+        }
+        if (text === current && snap) return;
+        const prev = current;
+        const sameShape = prev && prev.length === text.length && [...text].every((ch, i) => /\d/.test(ch) === /\d/.test(prev[i]) && (/\d/.test(ch) || ch === prev[i]));
+        if (!sameShape) { paint(text, snap); return; }
+        const strips = [...el.querySelectorAll('.strip')];
+        let di = 0;
+        [...text].forEach(ch => {
+          if (!/\d/.test(ch)) return;
+          const strip = strips[di++];
+          if (snap) strip.style.transition = 'none';
+          strip.style.transform = `translateY(${-Number(ch)}em)`;
+          if (snap) { strip.getBoundingClientRect(); strip.style.transition = ''; }
+        });
+        current = text;
+      }
+    };
+  }
+
+  function setReel(api, sr, value, digits) {
+    const text = formatFixed(value, digits);
+    api.set(text, reelsSnap);
+    sr.textContent = text;
+  }
+
+  function publishMetrics() {
+    if (mode === 'analysis') {
+      $('#kEq').textContent = 'Persamaan';
+      $('#k2').textContent = 'Pearson r';
+      $('#k3').textContent = 'R²';
+      $('#k4').textContent = 'SSE';
+      $('#dot2').className = 'dot-c';
+      $('#dot3').className = 'dot-i';
+      $('#dot4').className = 'dot-a';
+      const res = lastResult;
+      if (!res?.ok) {
+        showEq(null, null);
+        setReel(reel2, $('#sr2'), NaN, 4);
+        setReel(reel3, $('#sr3'), NaN, 4);
+        setReel(reel4, $('#sr4'), NaN, 3);
+        $('#eqSub').textContent = 'OLS';
+        $('#sub2').textContent = 'koefisien korelasi';
+        $('#sub3').textContent = 'koefisien determinasi';
+        $('#sub4').textContent = 'RMSE —';
+      } else {
+        showEq(res.a, res.b);
+        setReel(reel2, $('#sr2'), res.r, 4);
+        setReel(reel3, $('#sr3'), res.r2, 4);
+        setReel(reel4, $('#sr4'), res.sse, 3);
+        $('#eqSub').textContent = `OLS · n = ${res.n}`;
+        $('#sub2').textContent = category(res.r).toLowerCase();
+        $('#sub3').textContent = `${fixed(res.kd, 2)}% variasi Y`;
+        $('#sub4').textContent = `RMSE ${formatFixed(res.rmse, 3)}`;
+      }
+    } else {
+      $('#kEq').textContent = 'Model terbaik';
+      $('#k2').textContent = 'SSE';
+      $('#k3').textContent = 'MSE';
+      $('#k4').textContent = 'RMSE';
+      $('#dot2').className = 'dot-a';
+      $('#dot3').className = 'dot-i';
+      $('#dot4').className = 'dot-c';
+      const best = compareState.ok ? compareState.results[0] : null;
+      if (!best) {
+        showEq(null, null);
+        setReel(reel2, $('#sr2'), NaN, 3);
+        setReel(reel3, $('#sr3'), NaN, 3);
+        setReel(reel4, $('#sr4'), NaN, 3);
+        $('#eqSub').textContent = 'SSE terendah';
+        $('#sub2').textContent = 'jumlah kuadrat galat';
+        $('#sub3').textContent = 'SSE / n';
+        $('#sub4').textContent = '√MSE';
+      } else {
+        showEq(best.a, best.b);
+        setReel(reel2, $('#sr2'), best.sse, 3);
+        setReel(reel3, $('#sr3'), best.mse, 3);
+        setReel(reel4, $('#sr4'), best.rmse, 3);
+        $('#eqSub').textContent = best.label;
+        $('#sub2').textContent = 'terendah';
+        $('#sub3').textContent = 'SSE / n';
+        $('#sub4').textContent = '√MSE';
+      }
+    }
+    reelsSnap = false;
+  }
+
+  function showEq(a, b) {
+    const ok = Number.isFinite(a) && Number.isFinite(b);
+    $('#eqVis').hidden = !ok;
+    $('#eqDash').hidden = ok;
+    if (!ok) { $('#eqSr').textContent = '—'; return; }
+    const sign = b < 0 ? '−' : '+';
+    $('#eqSign').textContent = sign;
+    reelA.set(formatFixed(a, 3), reelsSnap);
+    reelB.set(formatFixed(Math.abs(b), 3), reelsSnap);
+    $('#eqSr').textContent = `ŷ = ${formatFixed(a, 3)} ${sign} ${formatFixed(Math.abs(b), 3)}x`;
+  }
+
+  function updateAnalysis() {
+    lastResult = calculate(data);
+    const n = lastResult.n || 0;
+    $('#rowCount').textContent = String(data.length).padStart(2, '0');
+    if (!lastResult.ok && n < 3) setBadge($('#validation'), 'warn', `${n} valid · minimal 3`, lastResult.message);
+    else if (!lastResult.ok) setBadge($('#validation'), 'bad', 'X konstan · regresi tidak terdefinisi', lastResult.message);
+    else setBadge($('#validation'), '', `${n} valid · model aktif`, 'Data valid. Hasil analisis diperbarui otomatis.');
+    if (mode === 'analysis') publish();
+  }
+
+  function numericCandidates() {
+    return candidates.map((c, i) => {
+      const a = parseNum(c.a), b = parseNum(c.b);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+      return {a, b, label: c.label || `Model ${i + 1}`, color: palette[i % palette.length], index: i};
+    }).filter(Boolean);
+  }
+
+  function evaluateComparison() {
+    const points = validRows(compareData);
+    const models = numericCandidates();
+    if (points.length < 3) {
+      return {ok:false, message:`Minimal 3 data valid diperlukan. Saat ini ${points.length}.`, results:[], points};
+    }
+    const results = models.map(m => {
+      const detail = points.map((p, j) => {
+        const yhat = m.a + m.b * p.x;
+        const res = p.y - yhat;
+        return {...p, index:j + 1, yhat, res, sq: res * res};
+      });
+      const sse = detail.reduce((s, p) => s + p.sq, 0);
+      const mse = sse / detail.length;
+      const rmse = Math.sqrt(mse);
+      return {...m, sse, mse, rmse, detail};
+    }).sort((a, b) => a.sse - b.sse);
+    if (!results.length) return {ok:false, message:'Tambahkan setidaknya satu persamaan dengan a dan b numerik.', results:[], points};
+    return {ok:true, message:`${points.length} data valid · ${results.length} model siap dievaluasi.`, results, points};
+  }
+
+  function updateComparison() {
+    compareState = evaluateComparison();
+    $('#compareCount').textContent = String(compareData.length).padStart(2, '0');
+    $('#candidateCount').textContent = String(candidates.length).padStart(2, '0');
+    const n = compareState.points.length;
+    if (n < 3) setBadge($('#compareValidation'), 'warn', `${n} valid · minimal 3`, compareState.message);
+    else if (!compareState.ok) setBadge($('#compareValidation'), 'warn', 'persamaan belum numerik', compareState.message);
+    else setBadge($('#compareValidation'), '', `${n} valid · ${compareState.results.length} model`, compareState.message);
+    if (mode === 'compare') publish();
+  }
+
+  function publish() {
+    publishMetrics();
+    if (mode === 'analysis') {
+      $('#summaryAnalysis').hidden = false;
+      $('#summaryCompare').hidden = true;
+      renderAnalysisInspector();
+      const ann = annotate(data);
+      annCache = ann;
+      const lines = lastResult?.ok ? [{a:lastResult.a, b:lastResult.b, color:'#D4D4D8', best:true, name:'Regresi', key:'ols'}] : [];
+      syncViz(ann, lines, snapNext || ann.length > 250);
+    } else {
+      $('#summaryAnalysis').hidden = true;
+      $('#summaryCompare').hidden = false;
+      renderCompareInspector();
+      const ann = annotate(compareData);
+      annCache = ann;
+      const models = numericCandidates();
+      const bestIndex = compareState.ok ? compareState.results[0].index : -1;
+      const lines = models.map(m => ({
+        a:m.a, b:m.b, color:m.color, best:m.index === bestIndex,
+        name:m.label, key:'c' + m.index
+      }));
+      syncViz(ann, lines, snapNext || ann.length > 250);
+    }
+    renderLegend();
+    snapNext = false;
+    if (hoverIndex >= 0) fillTip(hoverIndex);
+  }
+
+  function renderLegend() {
+    const items = [`<span class="lg"><i style="background:#F4F5F6"></i>Data</span>`];
+    if (mode === 'analysis') items.push(`<span class="lg"><i class="line" style="background:#D4D4D8"></i>Regresi</span>`);
+    else {
+      numericCandidates().forEach(m => {
+        items.push(`<span class="lg"><i class="line" style="background:${m.color}"></i>${escapeHtml(m.label)}</span>`);
+      });
+    }
+    $('#legendItems').innerHTML = items.join('');
+  }
+
+  const viz = {
+    pts: [], lines: [],
+    minX: 0, maxX: 1, minY: 0, maxY: 1,
+    tMinX: 0, tMaxX: 1, tMinY: 0, tMaxY: 1,
+    vMinX: 0, vMaxX: 0, vMinY: 0, vMaxY: 0,
+    resOp: 1, vres: 0, tres: 1,
+    hoverA: 0, vhover: 0, thover: 0,
+    cx: 0, cy: 0
+  };
+
+  function integ(val, vel, target, h, k, c) {
+    const acc = (target - val) * k - vel * c;
+    vel += acc * h;
+    val += vel * h;
+    return [val, vel];
+  }
+
+  function syncViz(series, lines, snap) {
+    const prev = viz.pts;
+    const next = [];
+    const origin = prev.find(p => !p.dead) || null;
+    for (let i = 0; i < series.length; i++) {
+      const s = series[i];
+      let p = prev[i] && !prev[i].dead ? prev[i] : null;
+      if (!p) {
+        const x0 = snap || !origin ? s.x : origin.x;
+        const y0 = snap || !origin ? s.y : origin.y;
+        p = {x:x0, y:y0, tx:s.x, ty:s.y, vx:0, vy:0, op:snap ? 1 : 0, vop:0, top:1, sc:snap ? 1 : .6, vsc:0, tsc:1, dead:false, dragging:false, sx:0, sy:0};
+      } else {
+        p.tx = s.x; p.ty = s.y; p.dead = false; p.top = 1;
+        if (snap || p.dragging) { p.x = s.x; p.y = s.y; p.vx = 0; p.vy = 0; p.op = 1; }
+      }
+      if (dragIndex === i) p.dragging = true;
+      next.push(p);
+    }
+    for (let i = series.length; i < prev.length; i++) {
+      const p = prev[i];
+      if (!p) continue;
+      p.dead = true; p.top = 0; p.dragging = false;
+      if (snap) p.op = 0;
+      if (p.op > 0.02) next.push(p);
+    }
+    viz.pts = next;
+
+    const prevL = viz.lines;
+    const nextL = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i];
+      let L = prevL[i] && !prevL[i].dead ? prevL[i] : null;
+      if (!L) {
+        const base = prevL[0] || s;
+        L = {a:snap ? s.a : base.a, b:snap ? s.b : base.b, va:0, vb:0, ta:s.a, tb:s.b, op:snap ? 1 : 0, vop:0, top:1, color:s.color, best:!!s.best, name:s.name, dead:false};
+      } else {
+        L.ta = s.a; L.tb = s.b; L.color = s.color; L.best = !!s.best; L.name = s.name; L.dead = false; L.top = 1;
+        if (snap) { L.a = s.a; L.b = s.b; L.va = 0; L.vb = 0; L.op = 1; }
+      }
+      nextL.push(L);
+    }
+    for (let i = lines.length; i < prevL.length; i++) {
+      const L = prevL[i];
+      if (!L) continue;
+      L.dead = true; L.top = 0; L.best = false;
+      if (snap) L.op = 0;
+      if (L.op > 0.02) nextL.push(L);
+    }
+    viz.lines = nextL;
+    viz.tres = showResiduals && lines.some(l => l.best) ? 1 : 0;
+    if (snap || reduceMotion) {
+      viz.resOp = viz.tres; viz.vres = 0;
+      snapBounds(series, lines);
+    } else if (!freezeBounds) {
+      targetBounds(series, lines);
+    }
+  }
+
+  function consider(box, x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    box.minX = Math.min(box.minX, x);
+    box.maxX = Math.max(box.maxX, x);
+    box.minY = Math.min(box.minY, y);
+    box.maxY = Math.max(box.maxY, y);
+  }
+  function rawBounds(series, lines) {
+    const box = {minX:Infinity, maxX:-Infinity, minY:Infinity, maxY:-Infinity};
+    series.forEach(p => { consider(box, p.x, p.y); });
+    viz.pts.forEach(p => { if (!p.dead) { consider(box, p.x, p.y); consider(box, p.tx, p.ty); } });
+    const xs = series.map(p => p.x);
+    const lo = xs.length ? Math.min(...xs) : 0;
+    const hi = xs.length ? Math.max(...xs) : 1;
+    lines.forEach(l => {
+      consider(box, lo, l.a + l.b * lo);
+      consider(box, hi, l.a + l.b * hi);
+    });
+    viz.lines.forEach(l => {
+      if (l.dead) return;
+      consider(box, lo, l.a + l.b * lo);
+      consider(box, hi, l.a + l.b * hi);
+      consider(box, lo, l.ta + l.tb * lo);
+      consider(box, hi, l.ta + l.tb * hi);
+    });
+    if (!Number.isFinite(box.minX)) { box.minX = 0; box.maxX = 1; box.minY = 0; box.maxY = 1; }
+    let dx = box.maxX - box.minX, dy = box.maxY - box.minY;
+    if (dx < 1e-9) { box.minX -= 1; box.maxX += 1; dx = 2; }
+    if (dy < 1e-9) { box.minY -= 1; box.maxY += 1; dy = 2; }
+    box.minX -= dx * 0.1; box.maxX += dx * 0.1;
+    box.minY -= dy * 0.14; box.maxY += dy * 0.14;
+    return box;
+  }
+  function targetBounds(series, lines) {
+    const box = rawBounds(series, lines);
+    viz.tMinX = box.minX; viz.tMaxX = box.maxX; viz.tMinY = box.minY; viz.tMaxY = box.maxY;
+  }
+  function snapBounds(series, lines) {
+    const box = rawBounds(series, lines);
+    viz.minX = viz.tMinX = box.minX; viz.maxX = viz.tMaxX = box.maxX;
+    viz.minY = viz.tMinY = box.minY; viz.maxY = viz.tMaxY = box.maxY;
+    viz.vMinX = viz.vMaxX = viz.vMinY = viz.vMaxY = 0;
+  }
+  function snapViz() {
+    viz.pts.forEach(p => { p.x = p.tx; p.y = p.ty; p.vx = p.vy = 0; p.op = p.top; p.vop = 0; p.sc = p.tsc; p.vsc = 0; });
+    viz.lines.forEach(L => { L.a = L.ta; L.b = L.tb; L.va = L.vb = 0; L.op = L.top; L.vop = 0; });
+    viz.minX = viz.tMinX; viz.maxX = viz.tMaxX; viz.minY = viz.tMinY; viz.maxY = viz.tMaxY;
+    viz.vMinX = viz.vMaxX = viz.vMinY = viz.vMaxY = 0;
+    viz.resOp = viz.tres; viz.vres = 0;
+  }
+
+  function step(dt) {
+    const sub = Math.max(1, Math.ceil(dt / 0.008));
+    const h = dt / sub;
+    for (let s = 0; s < sub; s++) {
+      for (const p of viz.pts) {
+        if (p.dragging) { p.x = p.tx; p.y = p.ty; p.vx = p.vy = 0; }
+        else {
+          [p.x, p.vx] = integ(p.x, p.vx, p.tx, h, 150, 16);
+          [p.y, p.vy] = integ(p.y, p.vy, p.ty, h, 150, 16);
+        }
+        [p.op, p.vop] = integ(p.op, p.vop, p.top, h, 90, 16);
+        [p.sc, p.vsc] = integ(p.sc, p.vsc, p.tsc, h, 240, 18);
+      }
+      for (const L of viz.lines) {
+        [L.a, L.va] = integ(L.a, L.va, L.ta, h, 140, 16);
+        [L.b, L.vb] = integ(L.b, L.vb, L.tb, h, 140, 16);
+        [L.op, L.vop] = integ(L.op, L.vop, L.top, h, 90, 16);
+      }
+      if (!freezeBounds) {
+        [viz.minX, viz.vMinX] = integ(viz.minX, viz.vMinX, viz.tMinX, h, 55, 18);
+        [viz.maxX, viz.vMaxX] = integ(viz.maxX, viz.vMaxX, viz.tMaxX, h, 55, 18);
+        [viz.minY, viz.vMinY] = integ(viz.minY, viz.vMinY, viz.tMinY, h, 55, 18);
+        [viz.maxY, viz.vMaxY] = integ(viz.maxY, viz.vMaxY, viz.tMaxY, h, 55, 18);
+      }
+      [viz.resOp, viz.vres] = integ(viz.resOp, viz.vres, viz.tres, h, 80, 16);
+      [viz.hoverA, viz.vhover] = integ(viz.hoverA, viz.vhover, viz.thover, h, 120, 18);
+    }
+    if (viz.maxX - viz.minX < 1e-4) { const c = (viz.maxX + viz.minX) / 2; viz.minX = c - .5; viz.maxX = c + .5; }
+    if (viz.maxY - viz.minY < 1e-4) { const c = (viz.maxY + viz.minY) / 2; viz.minY = c - .5; viz.maxY = c + .5; }
+    viz.pts = viz.pts.filter(p => !(p.dead && p.op < 0.02));
+    viz.lines = viz.lines.filter(L => !(L.dead && L.op < 0.02));
+    viz.pts.forEach((p, i) => {
+      const hot = i === hoverIndex || i === dragIndex;
+      p.tsc = p.dead ? .5 : hot ? 1.72 : 1;
+    });
+  }
+
+  function tickFmt(v, span) {
+    const d = span >= 100 ? 0 : span >= 10 ? 1 : span >= 1 ? 2 : 3;
+    let s = v.toFixed(d);
+    if (Number(s) === 0) s = (0).toFixed(d);
+    return s;
+  }
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bg = printMode ? '#ffffff' : '#09090B';
+    const grid = printMode ? 'rgba(24,24,27,.08)' : 'rgba(255,255,255,.055)';
+    const axis = printMode ? '#A1A1AA' : 'rgba(255,255,255,.2)';
+    const label = printMode ? '#3F3F46' : '#A1A1AA';
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const spanX = viz.maxX - viz.minX, spanY = viz.maxY - viz.minY;
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    const yTicks = [];
+    for (let i = 0; i <= 5; i++) yTicks.push(viz.minY + spanY * i / 5);
+    const maxLabel = Math.max(...yTicks.map(v => ctx.measureText(tickFmt(v, spanY)).width));
+    const m = {l: Math.max(48, Math.ceil(maxLabel) + 16), r: 16, t: 18, b: 32};
+    const cw = Math.max(1, w - m.l - m.r);
+    const ch = Math.max(1, h - m.t - m.b);
+    const X = x => m.l + (x - viz.minX) / spanX * cw;
+    const Y = y => m.t + ch - (y - viz.minY) / spanY * ch;
+    const invX = px => viz.minX + (px - m.l) / cw * spanX;
+    const invY = py => viz.minY + (m.t + ch - py) / ch * spanY;
+    layout = {X, Y, invX, invY, w, h, m, cw, ch};
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(m.l, m.t, cw, ch);
+    ctx.clip();
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    for (let i = 0; i <= 5; i++) {
+      const x = viz.minX + spanX * i / 5;
+      const y = viz.minY + spanY * i / 5;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(X(x)) + .5, m.t);
+      ctx.lineTo(Math.round(X(x)) + .5, m.t + ch);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(m.l, Math.round(Y(y)) + .5);
+      ctx.lineTo(m.l + cw, Math.round(Y(y)) + .5);
+      ctx.stroke();
+    }
+    const primary = viz.lines.find(L => L.best && L.op > .05) || null;
+    if (primary && viz.resOp > .02) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, viz.resOp);
+      ctx.strokeStyle = printMode ? '#52525B' : '#A1A1AA';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([3, 4]);
+      viz.pts.forEach(p => {
+        if (p.dead || p.op < .15) return;
+        const yh = primary.a + primary.b * p.x;
+        ctx.beginPath();
+        ctx.moveTo(X(p.x), Y(p.y));
+        ctx.lineTo(X(p.x), Y(yh));
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    const ordered = [...viz.lines.filter(L => !L.best), ...viz.lines.filter(L => L.best)];
+    ordered.forEach(L => {
+      if (L.op < .02) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, L.op));
+      ctx.strokeStyle = L.color || '#D4D4D8';
+      ctx.lineWidth = L.best ? 2.4 : 1.6;
+      ctx.lineCap = 'round';
+      if (!printMode && L.best) { ctx.shadowColor = L.color; ctx.shadowBlur = 12; }
+      ctx.beginPath();
+      ctx.moveTo(X(viz.minX), Y(L.a + L.b * viz.minX));
+      ctx.lineTo(X(viz.maxX), Y(L.a + L.b * viz.maxX));
+      ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+
+    ctx.strokeStyle = axis;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(m.l + .5, m.t);
+    ctx.lineTo(m.l + .5, m.t + ch);
+    ctx.lineTo(m.l + cw, m.t + ch + .5);
+    ctx.stroke();
+    ctx.fillStyle = label;
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    for (let i = 0; i <= 5; i++) {
+      const x = viz.minX + spanX * i / 5;
+      const y = viz.minY + spanY * i / 5;
+      ctx.textAlign = 'center';
+      ctx.fillText(tickFmt(x, spanX), X(x), h - 12);
+      ctx.textAlign = 'right';
+      ctx.fillText(tickFmt(y, spanY), m.l - 8, Y(y) + 3);
+    }
+
+    viz.pts.forEach(p => {
+      if (p.op < .02) return;
+      const sx = X(p.x), sy = Y(p.y);
+      p.sx = sx; p.sy = sy;
+      const rad = 4.3 * Math.max(.2, p.sc);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.op));
+      if (!printMode) { ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = p.tsc > 1.2 ? 18 : 8; }
+      ctx.beginPath();
+      ctx.fillStyle = printMode ? '#71717A' : '#F4F5F6';
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = p.tsc > 1.2 ? 2 : 1;
+      ctx.strokeStyle = printMode ? '#F4F5F6' : '#F4F5F6';
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    if (!annCache.length && !viz.lines.length) {
+      ctx.fillStyle = label;
+      ctx.textAlign = 'center';
+      ctx.font = '12px Inter, Segoe UI, sans-serif';
+      ctx.fillText('Tambahkan data valid untuk menampilkan grafik.', w / 2, h / 2);
+    }
+
+    const lock = (dragIndex >= 0 ? dragIndex : hoverIndex);
+    const lockPt = lock >= 0 ? viz.pts[lock] : null;
+    let destX = mouseX, destY = mouseY;
+    if (lockPt && Number.isFinite(lockPt.sx)) { destX = lockPt.sx; destY = lockPt.sy; }
+    const follow = 1 - Math.exp(-18 * 0.016);
+    viz.cx += (destX - viz.cx) * (mouseIn ? follow : 1);
+    viz.cy += (destY - viz.cy) * (mouseIn ? follow : 1);
+    if (viz.hoverA > .02 && mouseIn) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(m.l, m.t, cw, ch);
+      ctx.clip();
+      ctx.globalAlpha = Math.max(0, Math.min(1, viz.hoverA));
+      ctx.strokeStyle = printMode ? 'rgba(24,24,27,.35)' : 'rgba(255,255,255,.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(viz.cx, m.t);
+      ctx.lineTo(viz.cx, m.t + ch);
+      ctx.moveTo(m.l, viz.cy);
+      ctx.lineTo(m.l + cw, viz.cy);
+      ctx.stroke();
+      ctx.restore();
+    }
+    placeTip(lockPt);
+  }
+
+  function placeTip(lockPt) {
+    const show = mouseIn && lockPt && !lockPt.dead && lockPt.op > .4 && !printMode;
+    tip.classList.toggle('show', !!show);
+    tip.setAttribute('aria-hidden', show ? 'false' : 'true');
+    if (!show || !layout) return;
+    const x = lockPt.sx, y = lockPt.sy;
+    tip.style.left = '0px';
+    tip.style.top = '0px';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 16, top = y - th - 14;
+    if (left + tw > layout.w - 8) left = x - tw - 16;
+    if (top < 8) top = y + 16;
+    if (left < 8) left = 8;
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+
+  function fillTip(i) {
+    const p = annCache[i];
+    if (!p) return;
+    $('#tipX').textContent = fmt(p.x);
+    $('#tipY').textContent = fmt(p.y);
+    let yhat = NaN;
+    if (mode === 'analysis' && lastResult?.ok && lastResult.predictions[i]) yhat = lastResult.predictions[i].yhat;
+    if (mode === 'compare' && compareState.ok) yhat = compareState.results[0].a + compareState.results[0].b * p.x;
+    const e = Number.isFinite(yhat) ? p.y - yhat : NaN;
+    $('#tipYhat').textContent = fmt(yhat);
+    $('#tipE').textContent = fmt(e);
+  }
+
+  function localPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return {x: e.clientX - r.left, y: e.clientY - r.top};
+  }
+  function nearest(mx, my, maxDist) {
+    let best = -1, bestD = maxDist;
+    viz.pts.forEach((p, i) => {
+      if (p.dead || p.op < .45 || !Number.isFinite(p.sx)) return;
+      const d = Math.hypot(p.sx - mx, p.sy - my);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  function endDrag() {
+    if (dragIndex < 0) return;
+    const p = viz.pts[dragIndex];
+    if (p) p.dragging = false;
+    if (dragSrc >= 0 && data[dragSrc]) {
+      data[dragSrc].x = round4(data[dragSrc].x);
+      data[dragSrc].y = round4(data[dragSrc].y);
+      const xi = $(`#dataBody input[data-i="${dragSrc}"][data-f="x"]`);
+      const yi = $(`#dataBody input[data-i="${dragSrc}"][data-f="y"]`);
+      if (xi) xi.value = String(data[dragSrc].x);
+      if (yi) yi.value = String(data[dragSrc].y);
+    }
+    dragIndex = -1;
+    dragSrc = -1;
+    freezeBounds = false;
+    canvas.classList.remove('dragging');
+    $$('#dataBody tr').forEach(tr => tr.classList.remove('hot'));
+    updateAnalysis();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || mode !== 'analysis') return;
+    const p = localPos(e);
+    const hit = nearest(p.x, p.y, 16);
+    if (hit < 0 || !annCache[hit]) return;
+    e.preventDefault();
+    dragIndex = hit;
+    dragSrc = annCache[hit].srcIndex;
+    if (viz.pts[hit]) viz.pts[hit].dragging = true;
+    hoverIndex = hit;
+    freezeBounds = true;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+    $$('#dataBody tr').forEach(tr => tr.classList.toggle('hot', +tr.dataset.row === dragSrc));
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = localPos(e);
+    mouseX = p.x; mouseY = p.y; mouseIn = true;
+    viz.thover = 1;
+    if (dragIndex >= 0 && layout && dragSrc >= 0) {
+      let dx = layout.invX(p.x), dy = layout.invY(p.y);
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      data[dragSrc].x = dx;
+      data[dragSrc].y = dy;
+      const xi = $(`#dataBody input[data-i="${dragSrc}"][data-f="x"]`);
+      const yi = $(`#dataBody input[data-i="${dragSrc}"][data-f="y"]`);
+      if (xi && document.activeElement !== xi) xi.value = String(round4(dx));
+      if (yi && document.activeElement !== yi) yi.value = String(round4(dy));
+      updateAnalysis();
+      return;
+    }
+    const limit = hoverIndex >= 0 ? 48 : 32;
+    const hit = nearest(p.x, p.y, limit);
+    hoverIndex = hit;
+    canvas.classList.toggle('hot', hit >= 0 && mode === 'analysis');
+    if (hit >= 0) fillTip(hit);
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (dragIndex >= 0) return;
+    mouseIn = false;
+    viz.thover = 0;
+    hoverIndex = -1;
+    canvas.classList.remove('hot');
+  });
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  function layoutSeg(root) {
+    const pill = root.querySelector('.seg-pill');
+    const active = root.querySelector('button[aria-selected="true"]');
+    if (!pill || !active) return;
+    pill.style.width = active.offsetWidth + 'px';
+    pill.style.transform = `translateX(${active.offsetLeft}px)`;
+  }
+  function setMode(next) {
+    mode = next;
+    document.body.dataset.mode = next;
+    $('#tabAnalysis').setAttribute('aria-selected', String(next === 'analysis'));
+    $('#tabCompare').setAttribute('aria-selected', String(next === 'compare'));
+    $('#sideAnalysis').hidden = next !== 'analysis';
+    $('#sideCompare').hidden = next !== 'compare';
+    const activeSide = next === 'analysis' ? $('#sideAnalysis') : $('#sideCompare');
+    [activeSide, $('.main')].forEach(el => { el.classList.remove('mode-enter'); void el.offsetWidth; el.classList.add('mode-enter'); el.addEventListener('animationend', () => el.classList.remove('mode-enter'), {once:true}); });
+    layoutSeg($('#modeSeg'));
+    hoverIndex = -1;
+    publish();
+  }
+  function setTab(next) {
+    tab = next;
+    $$('#tabSeg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === next)));
+    $$('.tab-panel').forEach(p => { p.hidden = p.dataset.panel !== next; });
+    const activePanel = $('.tab-panel[data-panel="' + next + '"]');
+    activePanel.classList.remove('tab-enter'); void activePanel.offsetWidth; activePanel.classList.add('tab-enter');
+    activePanel.addEventListener('animationend', () => activePanel.classList.remove('tab-enter'), {once:true});
+    layoutSeg($('#tabSeg'));
+  }
+  $('#modeSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (b) setMode(b.dataset.mode);
+  });
+  $('#tabSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tab]');
+    if (b) setTab(b.dataset.tab);
+  });
+  $('#tabSeg').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const buttons = $$('#tabSeg button');
+    const i = buttons.findIndex(b => b.dataset.tab === tab);
+    const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    setTab(buttons[n].dataset.tab);
+    buttons[n].focus();
+  });
+
+  $('#resToggle').addEventListener('click', () => {
+    showResiduals = !showResiduals;
+    $('#resToggle').setAttribute('aria-pressed', String(showResiduals));
+    viz.tres = showResiduals && viz.lines.some(L => L.best) ? 1 : 0;
+  });
+
+  function closeMenus() {
+    $('#presetPop').hidden = true;
+    $('#csvPop').hidden = true;
+    $('#presetBtn').setAttribute('aria-expanded', 'false');
+    $('#csvBtn').setAttribute('aria-expanded', 'false');
+  }
+  $('#presetBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const open = $('#presetPop').hidden;
+    closeMenus();
+    $('#presetPop').hidden = !open;
+    $('#presetBtn').setAttribute('aria-expanded', String(open));
+  });
+  $('#csvBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const open = $('#csvPop').hidden;
+    closeMenus();
+    $('#csvPop').hidden = !open;
+    $('#csvBtn').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+
+  $('#addRowBtn').addEventListener('click', () => mode === 'analysis' ? addAnalysisRow('x') : addCompareRow('x'));
+  $('#presetPop').addEventListener('click', e => {
+    const b = e.target.closest('[data-example]');
+    if (!b) return;
+    const rows = examples[b.dataset.example].map(d => ({...d}));
+    animateAll = true;
+    closeMenus();
+    if (mode === 'analysis') {
+      data = rows;
+      renderSheet($('#dataBody'), data);
+      updateAnalysis();
+    } else {
+      compareData = rows;
+      renderSheet($('#compareDataBody'), compareData);
+      updateComparison();
+    }
+    toast(b.dataset.example === 'default' ? 'Dataset di-reset.' : 'Dataset contoh dimuat.');
+  });
+
+  function renderCandidates() {
+    $('#candidateCount').textContent = String(candidates.length).padStart(2, '0');
+    $('#candidateList').innerHTML = candidates.map((c, i) => {
+      const a = parseNum(c.a), b = parseNum(c.b);
+      const eq = Number.isFinite(a) && Number.isFinite(b) ? equation(a, b) : 'Masukkan nilai a dan b';
+      return `<div class="cand">
+        <input data-c="${i}" data-f="label" aria-label="Nama model ${i + 1}" value="${escapeHtml(c.label)}" spellcheck="false" autocomplete="off">
+        <input data-c="${i}" data-f="a" inputmode="decimal" aria-label="Konstanta a model ${i + 1}" value="${escapeHtml(c.a)}" spellcheck="false" autocomplete="off">
+        <input data-c="${i}" data-f="b" inputmode="decimal" aria-label="Gradien b model ${i + 1}" value="${escapeHtml(c.b)}" spellcheck="false" autocomplete="off">
+        <button type="button" class="x" data-del-c="${i}" title="Hapus model" aria-label="Hapus model ${i + 1}">×</button>
+        <div class="eq-mini">${escapeHtml(eq)}</div>
+      </div>`;
+    }).join('') || `<div class="empty">Belum ada model.</div>`;
+  }
+  $('#candidateList').addEventListener('input', e => {
+    const t = e.target;
+    if (!t.dataset.c) return;
+    const i = +t.dataset.c;
+    candidates[i][t.dataset.f] = t.value;
+    const a = parseNum(candidates[i].a), b = parseNum(candidates[i].b);
+    const mini = t.closest('.cand').querySelector('.eq-mini');
+    mini.textContent = Number.isFinite(a) && Number.isFinite(b) ? equation(a, b) : 'Masukkan nilai a dan b';
+    updateComparison();
+  });
+  $('#candidateList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del-c]');
+    if (!b) return;
+    candidates.splice(+b.dataset.delC, 1);
+    renderCandidates();
+    updateComparison();
+  });
+  $('#addCandidateBtn').addEventListener('click', () => {
+    candidates.push({label:'Model ' + String.fromCharCode(65 + (candidates.length % 26)), a:'0', b:'1'});
+    renderCandidates();
+    updateComparison();
+    const inputs = $$('#candidateList input');
+    inputs[inputs.length - 3]?.focus();
+  });
+
+  bindSheet($('#dataBody'), () => data, updateAnalysis, addAnalysisRow);
+  bindSheet($('#compareDataBody'), () => compareData, updateComparison, addCompareRow);
+  $('#copyDataBtn').addEventListener('click', () => {
+    compareData = validRows(data).map(p => ({...p}));
+    animateAll = true;
+    renderSheet($('#compareDataBody'), compareData);
+    updateComparison();
+    toast('Dataset Mode 1 berhasil disalin.');
+  });
+  $('#clearCompareBtn').addEventListener('click', () => {
+    compareData = [];
+    animateAll = true;
+    renderSheet($('#compareDataBody'), compareData);
+    updateComparison();
+    toast('Dataset pembanding dikosongkan.');
+  });
+
+  function parseCSV(text) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+    if (!lines.length) return [];
+    const delimiter = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : (lines[0].includes('\t') ? '\t' : ',');
+    const split = line => {
+      const out = []; let cur = '', quote = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"' && quote) { cur += '"'; i++; }
+        else if (ch === '"') quote = !quote;
+        else if (ch === delimiter && !quote) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+    let rows = lines.map(split);
+    if (rows.length && (!Number.isFinite(parseNum(rows[0][0])) || !Number.isFinite(parseNum(rows[0][1])))) rows = rows.slice(1);
+    return rows.map(r => ({x: parseNum(r[0]), y: parseNum(r[1])})).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  }
+  function exportCSV(rows, filename) {
+    const content = 'X,Y\n' + rows.map(p => `${p.x},${p.y}`).join('\n');
+    const blob = new Blob([content], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function importFile(input, callback) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = parseCSV(String(reader.result));
+      input.value = '';
+      if (!rows.length) { toast('CSV tidak berisi pasangan angka X dan Y yang valid.'); return; }
+      callback(rows);
+      toast(`${rows.length} pasangan data berhasil diimpor.`);
+    };
+    reader.onerror = () => toast('File tidak dapat dibaca.');
+    reader.readAsText(file);
+  }
+  $('#importBtn').addEventListener('click', () => {
+    closeMenus();
+    (mode === 'analysis' ? $('#csvInput') : $('#compareCsvInput')).click();
+  });
+  $('#exportBtn').addEventListener('click', () => {
+    closeMenus();
+    if (mode === 'analysis') exportCSV(validRows(data), 'axiom-dataset.csv');
+    else exportCSV(validRows(compareData), 'axiom-comparison-dataset.csv');
+  });
+  $('#csvInput').addEventListener('change', e => importFile(e.target, rows => {
+    data = rows;
+    animateAll = true;
+    renderSheet($('#dataBody'), data);
+    updateAnalysis();
+  }));
+  $('#compareCsvInput').addEventListener('change', e => importFile(e.target, rows => {
+    compareData = rows;
+    animateAll = true;
+    renderSheet($('#compareDataBody'), compareData);
+    updateComparison();
+  }));
+  $('#printBtn').addEventListener('click', () => window.print());
+  window.addEventListener('beforeprint', () => { printMode = true; snapViz(); draw(); });
+  window.addEventListener('afterprint', () => { printMode = false; });
+
+  const HISTORY_KEY = 'axiom-regression-history';
+  function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; } }
+  function renderHistory() {
+    const list = getHistory();
+    $('#historyList').innerHTML = list.length ? list.map(h => `<div class="hist-item"><div><strong>${h.data.length} pasangan data</strong><small>${escapeHtml(h.date || 'Sesi tersimpan')}</small></div><div style="display:flex;gap:6px"><button type="button" class="btn" data-load-history="${h.id}">Muat</button><button type="button" class="btn danger" data-delete-history="${h.id}">Hapus</button></div></div>`).join('') : `<div class="empty">Belum ada sesi yang disimpan.</div>`;
+  }
+  function saveHistory() {
+    const rows = validRows(data);
+    if (rows.length < 3) { toast('Butuh minimal 3 pasangan data valid untuk disimpan.'); return; }
+    const history = getHistory();
+    history.unshift({id: Date.now(), date: new Date().toLocaleString('id-ID'), data: rows});
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 12)));
+    renderHistory();
+    toast('Sesi berhasil disimpan di browser.');
+  }
+  $('#historyBtn').addEventListener('click', () => { renderHistory(); $('#historyModal').showModal(); });
+  $('#closeHistory').addEventListener('click', () => $('#historyModal').close());
+  $('#saveHistoryBtn').addEventListener('click', saveHistory);
+  $('#historyList').addEventListener('click', e => {
+    const load = e.target.closest('[data-load-history]');
+    const del = e.target.closest('[data-delete-history]');
+    if (load) {
+      const h = getHistory().find(x => x.id === +load.dataset.loadHistory);
+      if (!h) return;
+      data = h.data.map(p => ({...p}));
+      animateAll = true;
+      renderSheet($('#dataBody'), data);
+      setMode('analysis');
+      updateAnalysis();
+      $('#historyModal').close();
+      toast('Sesi berhasil dimuat.');
+    }
+    if (del) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(getHistory().filter(x => x.id !== +del.dataset.deleteHistory)));
+      renderHistory();
+      toast('Sesi dihapus.');
+    }
+  });
+
+  let lastT = performance.now();
+  function frame(t) {
+    let dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt > 0.4) { snapViz(); dt = 0.016; }
+    dt = Math.min(dt, 0.05);
+    if (reduceMotion) snapViz();
+    else step(dt);
+    if (!freezeBounds) {
+      const series = mode === 'analysis' ? annotate(data) : annotate(compareData);
+      const lines = viz.lines.filter(L => !L.dead).map(L => ({a:L.ta, b:L.tb}));
+      targetBounds(series, lines);
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  renderSheet($('#dataBody'), data);
+  renderSheet($('#compareDataBody'), compareData);
+  renderCandidates();
+  renderHistory();
+  setTab('summary');
+  updateAnalysis();
+  updateComparison();
+  setMode('analysis');
+  requestAnimationFrame(frame);
+  requestAnimationFrame(() => { layoutSeg($('#modeSeg')); layoutSeg($('#tabSeg')); });
+  document.fonts?.ready.then(() => { layoutSeg($('#modeSeg')); layoutSeg($('#tabSeg')); });
+  window.addEventListener('resize', () => { layoutSeg($('#modeSeg')); layoutSeg($('#tabSeg')); });
+})();
+</script>
+</body>
+</html>
