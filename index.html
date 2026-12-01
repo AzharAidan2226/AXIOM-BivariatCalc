@@ -498,6 +498,21 @@
     .tab-body{min-height:80px}
   }
 
+
+  .tabs-wrap{
+    border:1px solid rgba(56,189,248,.24);
+    border-radius:11px;
+    background:rgba(56,189,248,.045);
+    box-shadow:inset 0 1px rgba(255,255,255,.04);
+  }
+  .tabs-wrap .seg{border-color:rgba(56,189,248,.22);background:rgba(9,9,11,.5)}
+  .tabs-wrap .seg-pill,.switch .seg-pill{
+    background:rgba(56,189,248,.19);
+    box-shadow:inset 0 0 0 1px rgba(56,189,248,.5),0 0 14px rgba(56,189,248,.1);
+  }
+  .tabs-wrap .seg button[aria-selected="true"],.switch .seg button[aria-selected="true"]{color:#E0F2FE;font-weight:750}
+  .switch .seg{border-color:rgba(56,189,248,.2);background:rgba(9,9,11,.6)}
+
 </style>
 </head>
 <body data-mode="analysis">
@@ -694,7 +709,16 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const palette = ['#F4F5F6', '#D4D4D8', '#A1A1AA', '#E4E4E7', '#8B9098', '#C7C9CD'];
+  const palette = ['#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#A78BFA', '#FB7185'];
+  function randomLineColor(models = []) {
+    const used = new Set(models.map(model => model.color).filter(Boolean));
+    const available = palette.filter(color => !used.has(color));
+    if (available.length) return available[Math.floor(Math.random() * available.length)];
+    const usedHues = models.map(model => { const match = String(model.color || '').match(/hsl\(\s*(\d+)/i); return match ? Number(match[1]) : NaN; }).filter(Number.isFinite);
+    let hue = Math.floor(Math.random() * 360), tries = 0;
+    while (tries++ < 24 && usedHues.some(other => { const distance = Math.abs(hue - other); return Math.min(distance, 360 - distance) < 28; })) hue = Math.floor(Math.random() * 360);
+    return 'hsl(' + hue + ' 82% 68%)';
+  }
 
   const fmt = (v, digits = 3) => Number.isFinite(v) ? Number(v.toFixed(digits)).toString() : '—';
   const fixed = (v, digits = 3) => Number.isFinite(v) ? v.toFixed(digits) : '—';
@@ -735,9 +759,9 @@
   let data = defaultData.map(d => ({...d}));
   let compareData = defaultData.map(d => ({...d}));
   let candidates = [
-    {label:'Model Alpha', a:'0.2', b:'1.6'},
-    {label:'Model Beta', a:'1', b:'1.4'},
-    {label:'Model Gamma', a:'-0.5', b:'1.8'}
+    {label:'Model Alpha', a:'0.2', b:'1.6', color:palette[0]},
+    {label:'Model Beta', a:'1', b:'1.4', color:palette[1]},
+    {label:'Model Gamma', a:'-0.5', b:'1.8', color:palette[2]}
   ];
   let lastResult = null;
   let compareState = {ok:false, message:'', results:[], points:[]};
@@ -1147,7 +1171,7 @@
     return candidates.map((c, i) => {
       const a = parseNum(c.a), b = parseNum(c.b);
       if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-      return {a, b, label: c.label || `Model ${i + 1}`, color: palette[i % palette.length], index: i};
+      return {a, b, label: c.label || `Model ${i + 1}`, color: c.color || palette[i % palette.length], index: i};
     }).filter(Boolean);
   }
 
@@ -1784,7 +1808,7 @@
     updateComparison();
   });
   $('#addCandidateBtn').addEventListener('click', () => {
-    candidates.push({label:'Model ' + String.fromCharCode(65 + (candidates.length % 26)), a:'0', b:'1'});
+    candidates.push({label:'Model ' + String.fromCharCode(65 + (candidates.length % 26)), a:'0', b:'1', color:randomLineColor(candidates)});
     renderCandidates();
     updateComparison();
     const inputs = $$('#candidateList input');
